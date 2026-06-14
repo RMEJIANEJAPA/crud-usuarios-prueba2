@@ -8,12 +8,14 @@ async function findAll({ page = 1, limit = 10, search = '', sort = 'id', order =
   const dir    = order.toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
   const like   = `%${search}%`;
 
+  // LIMIT/OFFSET are safe integers validated above — interpolated to avoid
+  // the mysql2 prepared-statement type error with MySQL 8 (ER_WRONG_ARGUMENTS).
   const [rows] = await pool.execute(
     `SELECT * FROM usuarios
       WHERE nombre LIKE ? OR apellido LIKE ? OR email LIKE ?
       ORDER BY ${col} ${dir}
-      LIMIT ? OFFSET ?`,
-    [like, like, like, limit, offset]
+      LIMIT ${limit} OFFSET ${offset}`,
+    [like, like, like]
   );
 
   const [[{ total }]] = await pool.execute(
